@@ -11,8 +11,9 @@
 //
 // Latch: release() returning true skips stock's release, so a released key's
 // record (and its note) stays; an empty Replace lets it go later.
-#include <opxy/divide.hpp>
-#include <opxy/player.hpp>
+#include <opxy_generated/chained_arp/parameters.hpp>
+#include <opxy/math/Divide.hpp>
+#include <opxy/player/Player.hpp>
 
 namespace chained_arp {
 using opxy::u8;
@@ -91,10 +92,10 @@ inline Params read_params(const Controls& c) {
     static const u16 rates[kRates] = {320, 240, 160, 120, 80, 60, 40, 30, 20};
     Params p;
     for (u32 i = 0; i < kChain; ++i) p.pattern[i] = choice(c.value[i], kPatterns);
-    p.rate = rates[choice(c.value[4], kRates)];
-    p.gate = 10 + 5 * choice(c.value[5], kGates);
-    p.octaves = 1 + choice(c.value[6], kOctaves);
-    const u32 cycles = choice(c.value[7], kCycleChoices);
+    p.rate = rates[static_cast<opxy::u32>(params::Values(c.value).rate())];
+    p.gate = 10 + 5 * static_cast<opxy::u32>(params::Values(c.value).gate());
+    p.octaves = 1 + static_cast<opxy::u32>(params::Values(c.value).octave());
+    const u32 cycles = static_cast<opxy::u32>(params::Values(c.value).cycles());
     p.latch = cycles >= 8;
     p.cycles = 1 + (cycles & 7);
     return p;
@@ -517,7 +518,7 @@ bool update(State& s, const Controls& c, Update& change) {
         s.draining = 0;
         return false;
     }
-    change.mode = opxy::player::Replace;
+    change.mode = opxy::player::UpdateMode::Replace;
     if (s.releasing) {  // a latched key let go: an empty plan releases its root
         const u32 slot = lowest_bit(s.releasing);
         s.releasing &= static_cast<u8>(~(1u << slot));
@@ -579,7 +580,7 @@ void display(const State& s, const Controls& c, Display& d) {
         append(d.values[i], sizeof d.values[i], at, names[p.pattern[i]]);
     }
     at = 0;
-    append(d.values[4], sizeof d.values[4], at, rates[opxy::player::choice(c.value[4], kRates)]);
+    append(d.values[4], sizeof d.values[4], at, rates[static_cast<opxy::u32>(params::Values(c.value).rate())]);
     at = 0;
     append_number(d.values[5], sizeof d.values[5], at, p.gate);
     append(d.values[5], sizeof d.values[5], at, "%");
